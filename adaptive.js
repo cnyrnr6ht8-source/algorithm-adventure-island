@@ -58,22 +58,27 @@
   box.innerHTML='<div class="callout"><b>📘 '+esc(c.title)+'</b><br>'+esc(c.goal)+'</div>'+
    '<b>本课任务</b><ol>'+c.tasks.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ol>'+
    '<p><b>综合挑战：</b>'+esc(c.challenge)+'</p>'+
-   (c.id==="day4-insert-delete"||c.id==="day5-stack"?
+   (c.id==="day4-insert-delete"||c.id==="day5-stack"||c.id==="day6-queue"?
     '<label><b>你的代码实现</b></label><textarea id="adaptiveCode" placeholder="把完整的 C++ 函数或核心实现写在这里，尽量不要只写伪代码。">'+esc(c.code||"")+'</textarea>'+
-    '<div class="question"><b>'+(c.id==="day4-insert-delete"?"插入时哪种顺序正确？":"栈的 pop 操作应当怎样处理旧栈顶？")+'</b><div class="choices">'+
+    '<div class="question"><b>'+(c.id==="day4-insert-delete"?"插入时哪种顺序正确？":c.id==="day5-stack"?"栈的 pop 操作应当怎样处理旧栈顶？":"队列删除最后一个节点后应如何处理 tail？")+'</b><div class="choices">'+
     (c.id==="day4-insert-delete"?
-      '<button type="button" data-choice="0">先 current->next = newNode，再 newNode->next = oldNext</button><button type="button" data-choice="1">先 newNode->next = current->next，再 current->next = newNode</button><button type="button" data-choice="2">直接覆盖 current->next，不保存旧后继</button>':
-      '<button type="button" data-choice="0">先 delete top，再 top = top->next</button><button type="button" data-choice="1">先保存旧 top，移动 top，再 delete 旧节点</button><button type="button" data-choice="2">无论栈是否为空都直接 top->next</button>')+
+      '<button type="button" data-choice="0">先 current->next = newNode，再 newNode->next = oldNext</button><button type="button" data-choice="1">先 newNode->next = current->next，再 current->next = newNode</button><button type="button" data-choice="2">直接覆盖 current->next，不保存旧后继</button>':c.id==="day5-stack"?
+      '<button type="button" data-choice="0">先 delete top，再 top = top->next</button><button type="button" data-choice="1">先保存旧 top，移动 top，再 delete 旧节点</button><button type="button" data-choice="2">无论栈是否为空都直接 top->next</button>':
+      '<button type="button" data-choice="0">删除 head 后不修改 tail</button><button type="button" data-choice="1">删除后若 head 变 nullptr，也把 tail 设为 nullptr</button><button type="button" data-choice="2">队列空时让 tail 指向已释放节点</button>')+
     '</div></div><label><b>解释你的思路</b></label><textarea id="adaptiveReflection" placeholder="至少写 25 个字，说明指针变化顺序和边界情况。">'+esc(c.reflection||"")+'</textarea>':
     '<p class="muted">这是针对薄弱点的复习任务。完成后回到 Day 3 的代码与复盘框修改，再次提交评估。</p>');
-  if(c.id==="day4-insert-delete"||c.id==="day5-stack"){
+  if(c.id==="day4-insert-delete"||c.id==="day5-stack"||c.id==="day6-queue"){
    box.querySelectorAll("[data-choice]").forEach(b=>{b.onclick=()=>{c.choice=Number(b.dataset.choice);box.querySelectorAll("[data-choice]").forEach(x=>x.classList.toggle("active",x===b));persist()}});
    if(Number.isInteger(c.choice)){const b=box.querySelector('[data-choice="'+c.choice+'"]');if(b)b.classList.add("active")}
   }
  }
+ function makeDay6(){
+  return {id:"day6-queue",day:6,kind:"next",title:"Day 6：用链表实现队列",goal:"掌握先进先出（FIFO），理解 head 与 tail 两个指针如何协作。",tasks:["初始化 head 和 tail 为 nullptr。","enqueue：新节点接到 tail 后面；空队列时 head 和 tail 同时指向新节点。","dequeue：移除 head；若队列变空，tail 也必须归 nullptr。","测试空队列、单节点队列和多节点队列。"],challenge:"写出 enqueue/dequeue 的关键代码，解释为什么删除最后一个节点后必须同时更新 tail。"};
+ }
  function submitCurrent(){
   if(data.active&&data.active.id==="day4-insert-delete"){evaluateDay4();return}
   if(data.active&&data.active.id==="day5-stack"){evaluateDay5();return}
+  if(data.active&&data.active.id==="day6-queue"){evaluateDay6();return}
   evaluateDay3();
  }
  function saveEvaluation(result,title){
@@ -136,7 +141,7 @@
   const passed=checks.filter(x=>x[1]).length,weak=checks.filter(x=>!x[1]).map(x=>x[0]),score=Math.round(passed/checks.length*100);
   const result={date:new Date().toISOString(),course:"Day 5",score,checks:checks.map(x=>({name:x[0],passed:x[1]})),weak};
   if(score>=75&&checks.every(x=>x[1])){
-   result.passed=true;saveEvaluation(result,"Day 5：链表实现栈");data.active={id:"day6-queue",day:6,kind:"next",title:"Day 6：用链表实现队列",goal:"掌握先进先出（FIFO），理解 head 与 tail 两个指针如何协作。",tasks:["初始化 head 和 tail 为 nullptr。","enqueue：新节点接到 tail 后面；空队列时 head 和 tail 同时指向新节点。","dequeue：移除 head；若队列变空，tail 也必须归 nullptr。","测试空队列、单节点队列和多节点队列。"],challenge:"写出 enqueue/dequeue 的关键代码，解释为什么删除最后一个节点后必须同时更新 tail。"};
+   result.passed=true;saveEvaluation(result,"Day 5：链表实现栈");data.active=makeDay6();
    state.xp+=25;state.logs.push({title:"Day 5 评估通过，解锁 Day 6",xp:25,date:new Date().toLocaleDateString("zh-CN")});
    $("adaptiveStatus").textContent="Day 5 评估通过（"+score+" 分）。已生成 Day 6：用链表实现队列。";
   }else{
@@ -144,6 +149,22 @@
    data.active={id:"day5-stack",day:5,kind:"remedial",title:"Day 5 补强：栈操作",goal:"根据检查结果修正代码。",tasks:weak,challenge:"重新写出 push/pop，重点验证空栈和释放顺序。",code,reflection,choice:c.choice};
    $("adaptiveStatus").textContent="Day 5 评估 "+score+" 分，已保留代码并生成补强训练。";
   }
+  localStorage.setItem("aq2",JSON.stringify(state));persist();renderCourse();render();
+ }
+ function evaluateDay6(){
+  const c=data.active,code=$("adaptiveCode").value,reflection=$("adaptiveReflection").value;c.code=code;c.reflection=reflection;
+  const enqueue=/tail\\s*->\\s*next\\s*=\\s*\\w+/.test(code)&&/tail\\s*=\\s*\\w+/.test(code);
+  const emptyInit=/head\\s*==\\s*nullptr/.test(code)&&/tail\\s*=\\s*\\w+/.test(code);
+  const dequeueSave=/Node\\s*\\*\\s*\\w+\\s*=\\s*head/.test(code)||/auto\\s+\\w+\\s*=\\s*head/.test(code);
+  const moveHead=/head\\s*=\\s*head\\s*->\\s*next/.test(code);
+  const freeNode=/delete\\s+\\w+\\s*;/.test(code);
+  const resetTail=/head\\s*==\\s*nullptr[\\s\\S]{0,100}tail\\s*=\\s*nullptr/.test(code)||/tail\\s*=\\s*nullptr[\\s\\S]{0,100}head\\s*==\\s*nullptr/.test(code);
+  const choice=c.choice===1,reflectionOK=reflection.trim().length>=25&&/(head|tail|队头|队尾|指针)/i.test(reflection);
+  const checks=[["enqueue 更新队尾链接",enqueue],["处理空队列入队",emptyInit],["dequeue 保存旧队头",dequeueSave],["更新 head",moveHead],["释放旧队头",freeNode],["队列变空时重置 tail",resetTail],["理解空队列边界",choice],["解释 head/tail 关系",reflectionOK]];
+  const passed=checks.filter(x=>x[1]).length,weak=checks.filter(x=>!x[1]).map(x=>x[0]),score=Math.round(passed/checks.length*100);
+  const result={date:new Date().toISOString(),course:"Day 6",score,checks:checks.map(x=>({name:x[0],passed:x[1]})),weak};
+  if(score>=75&&checks.every(x=>x[1])){result.passed=true;saveEvaluation(result,"Day 6：链表实现队列");data.active={id:"day7-review",day:7,kind:"next",title:"Day 7：链表综合挑战",goal:"综合使用创建、遍历、插入、删除、栈和队列，训练独立组织完整程序。",tasks:["从空链表创建数据并遍历。","实现插入与删除，并测试 nullptr 边界。","用链表实现栈和队列，比较 LIFO 与 FIFO。","复盘内存所有权：每个 new 对应恰当的 delete。"],challenge:"设计一个小型任务清单：支持添加任务、删除任务、按顺序遍历，并说明你选择链表的理由。"};state.xp+=30;state.logs.push({title:"Day 6 评估通过，解锁 Day 7 综合挑战",xp:30,date:new Date().toLocaleDateString("zh-CN")});$("adaptiveStatus").textContent="Day 6 评估通过（"+score+" 分）。已生成 Day 7 综合挑战。";}
+  else{result.passed=false;saveEvaluation(result,"Day 6：队列补强");data.active={id:"day6-queue",day:6,kind:"remedial",title:"Day 6 补强：队列边界处理",goal:"保留你的代码，修复下面未通过的检查。",tasks:weak,challenge:"重点验证：空队列入队、删除最后一个元素、head 与 tail 同步变化。",code,reflection,choice:c.choice};$("adaptiveStatus").textContent="Day 6 评估 "+score+" 分，已生成队列补强训练。";}
   localStorage.setItem("aq2",JSON.stringify(state));persist();renderCourse();render();
  }
  function renderArchive(){

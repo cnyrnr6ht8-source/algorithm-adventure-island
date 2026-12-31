@@ -54,11 +54,12 @@
  function renderCourse(){
   const box=$("adaptiveCourse");if(!box)return;
   const c=data.active;
-  if(!c){box.innerHTML='<p class="muted">当前课程尚未生成。先完成上方 Day 3 训练，再提交评估。</p>';return}
+  if(!c){box.innerHTML=data.stageComplete?'<div class="callout">🎉 当前学习阶段已完成！课程记录已归档。后续课程将在下一阶段更新。</div>':'<p class="muted">当前课程尚未生成。先完成上方 Day 3 训练，再提交评估。</p>';const b=$("adaptiveSubmit");if(b)b.disabled=!!data.stageComplete;return}
+  const heading=document.querySelector("#today .panel h2");if(heading)heading.textContent="今日训练："+c.title;const eyebrow=document.querySelector("#today .panel .eyebrow");if(eyebrow)eyebrow.textContent="CURRENT QUEST · "+String(c.day).toUpperCase()+" · ADAPTIVE LEARNING";const submit=$("adaptiveSubmit");if(submit)submit.disabled=false;
   box.innerHTML='<div class="callout"><b>📘 '+esc(c.title)+'</b><br>'+esc(c.goal)+'</div>'+
    '<b>本课任务</b><ol>'+c.tasks.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ol>'+
    '<p><b>综合挑战：</b>'+esc(c.challenge)+'</p>'+
-   (c.id==="day4-insert-delete"||c.id==="day5-stack"||c.id==="day6-queue"||c.id==="day7-review"||c.id==="day8-complexity"?
+   (c.id==="day4-insert-delete"||c.id==="day5-stack"||c.id==="day6-queue"||c.id==="day7-review"||c.id==="day8-complexity"||c.id==="day9-array-list"?
     '<label><b>你的代码实现</b></label><textarea id="adaptiveCode" placeholder="把完整的 C++ 函数或核心实现写在这里，尽量不要只写伪代码。">'+esc(c.code||"")+'</textarea>'+
     '<div class="question"><b>'+(c.id==="day4-insert-delete"?"插入时哪种顺序正确？":c.id==="day5-stack"?"栈的 pop 操作应当怎样处理旧栈顶？":c.id==="day6-queue"?"队列删除最后一个节点后应如何处理 tail？":c.id==="day7-review"?"删除节点时，怎样避免悬空指针？":"链表按位置遍历查找的时间复杂度是什么？")+'</b><div class="choices">'+
     (c.id==="day4-insert-delete"?
@@ -69,7 +70,7 @@
       '<button type="button" data-choice="0">O(1)</button><button type="button" data-choice="1">O(n)</button><button type="button" data-choice="2">O(n²)</button>')+
     '</div></div><label><b>解释你的思路</b></label><textarea id="adaptiveReflection" placeholder="至少写 25 个字，说明指针变化顺序和边界情况。">'+esc(c.reflection||"")+'</textarea>':
     '<p class="muted">这是针对薄弱点的复习任务。完成后回到 Day 3 的代码与复盘框修改，再次提交评估。</p>');
-  if(c.id==="day4-insert-delete"||c.id==="day5-stack"||c.id==="day6-queue"||c.id==="day7-review"||c.id==="day8-complexity"){
+  if(c.id==="day4-insert-delete"||c.id==="day5-stack"||c.id==="day6-queue"||c.id==="day7-review"||c.id==="day8-complexity"||c.id==="day9-array-list"){
    box.querySelectorAll("[data-choice]").forEach(b=>{b.onclick=()=>{c.choice=Number(b.dataset.choice);box.querySelectorAll("[data-choice]").forEach(x=>x.classList.toggle("active",x===b));persist()}});
    if(Number.isInteger(c.choice)){const b=box.querySelector('[data-choice="'+c.choice+'"]');if(b)b.classList.add("active")}
   }
@@ -83,6 +84,8 @@
   if(data.active&&data.active.id==="day6-queue"){evaluateDay6();return}
   if(data.active&&data.active.id==="day7-review"){evaluateDay7();return}
   if(data.active&&data.active.id==="day8-complexity"){evaluateDay8();return}
+  if(data.active&&data.active.id==="day9-array-list"){evaluateDay9();return}
+  if(data.stageComplete){$("adaptiveStatus").textContent="当前学习阶段已完成，所有课程与评估均已归档。";return}
   evaluateDay3();
  }
  function saveEvaluation(result,title){
@@ -193,6 +196,17 @@
   const result={date:new Date().toISOString(),course:"Day 8",score,checks:checks.map(x=>({name:x[0],passed:x[1]})),weak};
   if(checks.every(x=>x[1])){result.passed=true;saveEvaluation(result,"Day 8：时间复杂度");data.active={id:"day9-array-list",day:9,kind:"next",title:"Day 9：数组与链表的取舍",goal:"从访问、插入、删除、内存布局和缓存局部性理解数据结构选择。",tasks:["比较数组连续内存与链表节点分散存储。","分析数组随机访问与链表按位置查找。","分析数组中间插入与链表已知节点后插入。","用真实场景说明何时选数组、何时选链表。"],challenge:"设计一个需要频繁按下标读取的数据场景，再设计一个频繁在已知位置插入删除的场景，分别选择结构并解释。"};state.xp+=25;state.logs.push({title:"Day 8 评估通过，解锁 Day 9",xp:25,date:new Date().toLocaleDateString("zh-CN")});$("adaptiveStatus").textContent="Day 8 评估通过（"+score+" 分）。已解锁 Day 9：数组与链表的取舍。";}
   else{result.passed=false;saveEvaluation(result,"Day 8：复杂度补强");data.active={id:"day8-complexity",day:8,kind:"remedial",title:"Day 8 补强：时间复杂度",goal:"根据检查结果补充代码和解释，再次提交。",tasks:weak,challenge:"用 O(1)、O(n) 表达实际操作过程，不要只背定义。",code,reflection,choice:c.choice};$("adaptiveStatus").textContent="Day 8 评估 "+score+" 分，已安排针对性补强。";}
+  localStorage.setItem("aq2",JSON.stringify(state));persist();renderCourse();render();
+ }
+ function evaluateDay9(){
+  const c=data.active,code=$("adaptiveCode").value,reflection=$("adaptiveReflection").value;c.code=code;c.reflection=reflection;
+  const array=/vector\s*</.test(code)||/\\w+\\s*\\[\\s*\\w*\\s*\\]/.test(code),list=/list|Node\\s*\\*/i.test(code);
+  const choice=c.choice===1,reason=reflection.trim().length>=35&&/(连续|缓存|遍历|下标|插入|删除)/.test(reflection);
+  const checks=[["能指出数组/vector",array],["能指出链表/list/Node*",list],["理解数组下标访问 O(1)",choice],["解释不同场景的结构取舍",reason]];
+  const weak=checks.filter(x=>!x[1]).map(x=>x[0]),score=Math.round(checks.filter(x=>x[1]).length/checks.length*100);
+  const result={date:new Date().toISOString(),course:"Day 9",score,checks:checks.map(x=>({name:x[0],passed:x[1]})),weak};
+  if(checks.every(x=>x[1])){result.passed=true;saveEvaluation(result,"Day 9：数组与链表的取舍");data.active=null;data.stageComplete=true;state.xp+=25;state.logs.push({title:"Day 9 评估通过，完成当前数据结构基础阶段",xp:25,date:new Date().toLocaleDateString("zh-CN")});$("adaptiveStatus").textContent="Day 9 评估通过（"+score+" 分）。当前数据结构基础阶段完成！";}
+  else{result.passed=false;saveEvaluation(result,"Day 9：数组与链表补强");data.active={id:"day9-array-list",day:9,kind:"remedial",title:"Day 9 补强：数组与链表的取舍",goal:"修复下面的知识点，再提交一次。",tasks:weak,challenge:"分别写出一个适合数组和一个适合链表的场景，并解释原因。",code,reflection,choice:c.choice};$("adaptiveStatus").textContent="Day 9 评估 "+score+" 分，已安排针对性补强。";}
   localStorage.setItem("aq2",JSON.stringify(state));persist();renderCourse();render();
  }
  function renderArchive(){

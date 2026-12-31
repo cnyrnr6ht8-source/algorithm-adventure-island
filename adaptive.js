@@ -1,129 +1,183 @@
-/* Algorithm Adventure Island 2.0 — free local adaptive engine.
-   This is a transparent rule-based evaluator, not an LLM. No API key or paid service. */
+/* Free adaptive learning engine v2. No API, no server, no paid services. */
 (function(){
-  const KEY="aq2_adaptive_v1";
-  const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{active:null,archive:[],evaluations:[]}}catch(_){return {active:null,archive:[],evaluations:[]}}};
-  let adaptive=load();
-  const persist=()=>localStorage.setItem(KEY,JSON.stringify(adaptive));
-  const $=id=>document.getElementById(id);
-  const addPanel=()=>{
-    if($("adaptivePanel"))return;
-    const host=$("today");
-    if(!host)return;
-    const section=document.createElement("div");
-    section.className="task"; section.id="adaptivePanel";
-    section.innerHTML='<h3>🤖 自适应训练引擎（免费本地版）</h3>'+
-      '<p class="muted">提交后，系统按答案、代码结构和复盘内容进行规则评估。通过后自动生成下一课；未通过则生成针对薄弱点的补强课。无需 API Key。此版本不是大语言模型，代码检查采用规则匹配，不等同于真正编译运行。</p>'+
-      '<div id="adaptiveStatus" class="callout">等待完成本日训练。请先提交代码、答题和复盘。</div>'+
-      '<p><button class="primary" id="adaptiveSubmit">提交并评估今日训练</button> <button id="adaptiveArchiveBtn">查看自适应课程归档</button></p>'+
-      '<div id="adaptiveNext"></div><div id="adaptiveArchive" hidden></div>';
-    host.querySelector(".panel").appendChild(section);
-    $("adaptiveSubmit").addEventListener("click",evaluate);
-    $("adaptiveArchiveBtn").addEventListener("click",()=>{
-      const box=$("adaptiveArchive"); box.hidden=!box.hidden;
-      renderArchive();
-    });
-  };
-  function codeChecks(src){
-    const s=src||"";
-    const checks=[
-      {name:"定义 Node 结构体及数据字段",ok:/struct\s+Node/.test(s)&&/\bint\s+data\s*;/.test(s)},
-      {name:"定义指向下一个节点的指针",ok:/Node\s*\*\s*next\s*;/.test(s)},
-      {name:"动态创建节点",ok:/new\s+Node/.test(s)},
-      {name:"设置节点数据",ok:/(?:->|\.)data\s*=/.test(s)},
-      {name:"建立 A→B→C 链接",ok:/A\s*->\s*next\s*=\s*B/.test(s)&&/B\s*->\s*next\s*=\s*C/.test(s)},
-      {name:"正确终止链表",ok:/C\s*->\s*next\s*=\s*nullptr/.test(s)||/D\s*->\s*next\s*=\s*nullptr/.test(s)},
-      {name:"使用 current 遍历",ok:/while\s*\([^)]*current[^)]*\)/.test(s)&&/current\s*=\s*current\s*->\s*next/.test(s)}
-    ];
-    return checks;
+ const KEY="aq2_adaptive_v1", $=id=>document.getElementById(id);
+ const fallback={active:null,archive:[],evaluations:[]};
+ const read=()=>{try{return Object.assign({},fallback,JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){return Object.assign({},fallback)}};
+ let data=read();
+ const persist=()=>localStorage.setItem(KEY,JSON.stringify(data));
+ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ const show=(id,msg,ok)=>{const el=$(id);if(el){el.textContent=msg;el.className="feedback show "+(ok?"good":"bad")}};
+ function panel(){
+  if($("adaptivePanel"))return;
+  const host=$("today"); if(!host)return;
+  const el=document.createElement("div");el.className="task";el.id="adaptivePanel";
+  el.innerHTML='<h3>🧠 免费自适应训练引擎</h3>'+
+   '<p class="muted">本地规则评估，不调用大模型、不需要 API Key。系统会检查关键代码结构、知识题和复盘；它不是 C++ 编译器，不能保证任意代码可编译运行。</p>'+
+   '<div id="adaptiveStatus" class="callout">完成当前训练后，点击评估。系统会自动安排下一课或补强课。</div>'+
+   '<div id="adaptiveCourse"></div>'+
+   '<p><button class="primary" id="adaptiveSubmit">提交当前课程并评估</button> <button id="adaptiveArchiveToggle">课程归档</button> <button id="adaptiveExport">导出完整存档</button></p>'+
+   '<div id="adaptiveFeedback"></div><div id="adaptiveArchive" hidden></div>';
+  host.querySelector(".panel").appendChild(el);
+  $("adaptiveSubmit").onclick=submitCurrent;
+  $("adaptiveArchiveToggle").onclick=()=>{$("adaptiveArchive").hidden=!$("adaptiveArchive").hidden;renderArchive()};
+  $("adaptiveExport").onclick=exportBundle;
+ }
+ function day3Checks(s){
+  return [
+   ["Node 结构体与 data 字段",/struct\s+Node/.test(s)&&/\bint\s+data\s*;/.test(s)],
+   ["Node* next 指针字段",/Node\s*\*\s*next\s*;/.test(s)],
+   ["动态创建节点",/new\s+Node/.test(s)],
+   ["为节点赋值",/(?:->|\.)data\s*=/.test(s)],
+   ["A、B、C 正确连接",/A\s*->\s*next\s*=\s*B/.test(s)&&/B\s*->\s*next\s*=\s*C/.test(s)],
+   ["链表末尾指向 nullptr",/C\s*->\s*next\s*=\s*nullptr/.test(s)],
+   ["使用 current 遍历",/while\s*\([^)]*current[^)]*\)/.test(s)&&/current\s*=\s*current\s*->\s*next/.test(s)]
+  ];
+ }
+ function makeRemedial(weak){
+  return {id:"review-"+Date.now(),day:"补强",kind:"remedial",title:"针对薄弱点的补强训练",goal:"先把下面的知识点练扎实，再重新提交 Day 3 评估。",tasks:weak.length?weak:["完整写出并解释 A→B→C 链表"],challenge:"不看笔记，重新写出关键代码，并逐行说明每个指针保存的地址。"};
+ }
+ function makeDay4(){
+  return {id:"day4-insert-delete",day:4,kind:"next",title:"Day 4：链表插入与删除",goal:"真正掌握链表最关键的结构修改：插入前保存后继节点，删除前保存待释放节点。",tasks:[
+   "实现 insertAfter：current 为空时安全返回；创建新节点；先让新节点接上原后继，再修改 current->next。",
+   "实现 eraseAfter：current 为空或没有后继时安全返回；保存待删除节点；绕过它；最后 delete。",
+   "测试：中间插入、尾部插入、删除中间节点、删除尾节点，以及 nullptr 边界。"
+  ],challenge:"在下方代码框写出两个函数。函数签名可自行设计，但必须正确处理空指针和链接顺序。"};
+ }
+ function makeDay5(){
+  return {id:"day5-stack",day:5,kind:"next",title:"Day 5：用链表实现栈",goal:"把链表操作迁移到真实数据结构：理解后进先出（LIFO），实现 push、pop 和 top。",tasks:[
+   "用 Node* top 表示栈顶，初始值为 nullptr。",
+   "push：新节点接到旧栈顶前面，再更新 top。",
+   "pop：先保存旧栈顶，再移动 top，最后释放旧节点；空栈时不能解引用 nullptr。",
+   "用 10、20、30 依次入栈，再连续出栈，预测输出顺序。"
+  ],challenge:"写出 push 和 pop 的核心代码，并解释为什么 pop 必须先保存旧栈顶地址。"};
+ }
+ function renderCourse(){
+  const box=$("adaptiveCourse");if(!box)return;
+  const c=data.active;
+  if(!c){box.innerHTML='<p class="muted">当前课程尚未生成。先完成上方 Day 3 训练，再提交评估。</p>';return}
+  box.innerHTML='<div class="callout"><b>📘 '+esc(c.title)+'</b><br>'+esc(c.goal)+'</div>'+
+   '<b>本课任务</b><ol>'+c.tasks.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ol>'+
+   '<p><b>综合挑战：</b>'+esc(c.challenge)+'</p>'+
+   (c.id==="day4-insert-delete"||c.id==="day5-stack"?
+    '<label><b>你的代码实现</b></label><textarea id="adaptiveCode" placeholder="把完整的 C++ 函数或核心实现写在这里，尽量不要只写伪代码。">'+esc(c.code||"")+'</textarea>'+
+    '<div class="question"><b>'+(c.id==="day4-insert-delete"?"插入时哪种顺序正确？":"栈的 pop 操作应当怎样处理旧栈顶？")+'</b><div class="choices">'+
+    (c.id==="day4-insert-delete"?
+      '<button type="button" data-choice="0">先 current->next = newNode，再 newNode->next = oldNext</button><button type="button" data-choice="1">先 newNode->next = current->next，再 current->next = newNode</button><button type="button" data-choice="2">直接覆盖 current->next，不保存旧后继</button>':
+      '<button type="button" data-choice="0">先 delete top，再 top = top->next</button><button type="button" data-choice="1">先保存旧 top，移动 top，再 delete 旧节点</button><button type="button" data-choice="2">无论栈是否为空都直接 top->next</button>')+
+    '</div></div><label><b>解释你的思路</b></label><textarea id="adaptiveReflection" placeholder="至少写 25 个字，说明指针变化顺序和边界情况。">'+esc(c.reflection||"")+'</textarea>':
+    '<p class="muted">这是针对薄弱点的复习任务。完成后回到 Day 3 的代码与复盘框修改，再次提交评估。</p>');
+  if(c.id==="day4-insert-delete"||c.id==="day5-stack"){
+   box.querySelectorAll("[data-choice]").forEach(b=>{b.onclick=()=>{c.choice=Number(b.dataset.choice);box.querySelectorAll("[data-choice]").forEach(x=>x.classList.toggle("active",x===b));persist()}});
+   if(Number.isInteger(c.choice)){const b=box.querySelector('[data-choice="'+c.choice+'"]');if(b)b.classList.add("active")}
   }
-  function evaluate(){
-    const q1=state.answers.q1===1, q2=state.answers.q2===1;
-    const code=$("codeAnswer")?.value||state.code||"";
-    const reflection=$("reflection")?.value||state.reflection||"";
-    const checks=codeChecks(code), passed=checks.filter(x=>x.ok).length;
-    const reflectionOK=reflection.trim().length>=25 &&
-      /(current|指针|next|节点)/i.test(reflection) &&
-      /(A|原|链表|释放|delete|内存)/i.test(reflection);
-    const score=Math.round((Number(q1)+Number(q2)+passed/checks.length+Number(reflectionOK))/4*100);
-    const weak=[];
-    if(!q1)weak.push("区分 current 指针变量与节点 next 字段");
-    if(!q2)weak.push("尾部插入顺序：先连接新节点，再终止 next");
-    checks.filter(x=>!x.ok).forEach(x=>weak.push(x.name));
-    if(!reflectionOK)weak.push("用自己的话解释遍历与内存管理");
-    const result={date:new Date().toISOString(),score,q1,q2,codeChecks:checks,reflectionOK,weak};
-    adaptive.evaluations.push(result);
-    if(score>=75 && q1 && q2 && passed>=5 && reflectionOK){
-      const next=makeNextLesson(result);
-      adaptive.archive.push({title:"Day 3：链表基础实战",score,resultDate:result.date,summary:"完成节点创建、连接、遍历和复盘评估。"});
-      adaptive.active=next;
-      state.logs.push({title:"自适应评估通过（"+score+"分），已生成："+next.title,xp:20,date:new Date().toLocaleDateString("zh-CN")});
-      state.xp+=20;
-      persist(); localStorage.setItem("aq2",JSON.stringify(state));
-      $("adaptiveStatus").innerHTML="<b>评估通过 · "+score+" 分</b><br>系统已自动生成下一课，并保存到本浏览器。下次打开网页即可继续。";
-      showNext(next);
-    }else{
-      const remedial=makeRemedial(weak);
-      adaptive.active=remedial;
-      state.logs.push({title:"自适应评估："+score+"分，安排针对性补强训练",xp:0,date:new Date().toLocaleDateString("zh-CN")});
-      persist(); localStorage.setItem("aq2",JSON.stringify(state));
-      $("adaptiveStatus").innerHTML="<b>本次评估："+score+" 分，暂不解锁下一知识点。</b><br>薄弱点："+(weak.length?weak.join("；"):"需要更多独立实现证据")+"。系统已生成补强训练。";
-      showNext(remedial);
-    }
-    render();
+ }
+ function submitCurrent(){
+  if(data.active&&data.active.id==="day4-insert-delete"){evaluateDay4();return}
+  if(data.active&&data.active.id==="day5-stack"){evaluateDay5();return}
+  evaluateDay3();
+ }
+ function saveEvaluation(result,title){
+  data.evaluations.push(result);
+  if(data.evaluations.length>100)data.evaluations=data.evaluations.slice(-100);
+  data.archive.push({title,score:result.score,date:result.date,weak:result.weak||[]});
+  persist();
+ }
+ function evaluateDay3(){
+  const q1=state.answers.q1===1,q2=state.answers.q2===1;
+  const code=$("codeAnswer")?.value||state.code||"",reflection=$("reflection")?.value||state.reflection||"";
+  state.code=code;state.reflection=reflection;
+  const checks=day3Checks(code),passed=checks.filter(x=>x[1]).length;
+  const reflectionOK=reflection.trim().length>=25&&/(current|指针|next|节点)/i.test(reflection)&&/(A|原|链表|释放|delete|内存)/i.test(reflection);
+  const weak=[];if(!q1)weak.push("区分 current 指针变量与节点 next 字段");if(!q2)weak.push("尾部插入时的链接顺序");
+  checks.filter(x=>!x[1]).forEach(x=>weak.push(x[0]));if(!reflectionOK)weak.push("解释遍历过程与内存管理");
+  const score=Math.round((Number(q1)+Number(q2)+passed/checks.length+Number(reflectionOK))/4*100);
+  const result={date:new Date().toISOString(),course:"Day 3",score,checks:checks.map(x=>({name:x[0],passed:x[1]})),weak};
+  if(score>=75&&q1&&q2&&passed>=5&&reflectionOK){
+   data.active=makeDay4();result.passed=true;saveEvaluation(result,"Day 3：链表基础实战");
+   state.xp+=20;state.logs.push({title:"Day 3 评估通过，解锁 Day 4",xp:20,date:new Date().toLocaleDateString("zh-CN")});
+   $("adaptiveStatus").textContent="Day 3 评估通过（"+score+" 分）。已解锁 Day 4：链表插入与删除。";
+  }else{
+   data.active=makeRemedial(weak);result.passed=false;saveEvaluation(result,"Day 3：补强训练");
+   $("adaptiveStatus").textContent="Day 3 评估 "+score+" 分，暂不解锁新知识。已根据未通过项目生成补强训练。";
   }
-  function makeNextLesson(){
-    return {id:"day4-insert-delete",day:4,title:"Day 4：链表插入与删除",kind:"next",goal:"独立完成头部插入、指定节点后插入和删除节点，并处理 nullptr 边界。",tasks:[
-      "头部插入：新节点 next 指向旧头节点，再更新 head。",
-      "中间插入：先保存 current->next，再连接新节点。",
-      "删除后继节点：先保存待删除节点，再绕过它，最后 delete。",
-      "边界测试：空链表、只有一个节点、删除尾节点。"
-    ],challenge:"写出 insertAfter(Node* current, int value) 与 eraseAfter(Node* current) 的思路，并解释为什么删除前必须保存待删除节点地址。"};
+  localStorage.setItem("aq2",JSON.stringify(state));persist();renderCourse();render();
+ }
+ function evaluateDay4(){
+  const c=data.active,code=$("adaptiveCode").value,reflection=$("adaptiveReflection").value;
+  c.code=code;c.reflection=reflection;
+  const insertOrder=code.indexOf("newNode->next")>=0&&code.indexOf("current->next")>=0&&code.indexOf("newNode->next")<code.indexOf("current->next");
+  const deleteSave=/Node\s*\*\s*\w+\s*=\s*current\s*->\s*next/.test(code)||/auto\s+\w+\s*=\s*current\s*->\s*next/.test(code);
+  const bypass=/current\s*->\s*next\s*=\s*\w+\s*->\s*next/.test(code);
+  const free=/delete\s+\w+\s*;/.test(code);
+  const nullGuard=/current\s*==\s*nullptr|current\s*!=\s*nullptr/.test(code);
+  const choice=c.choice===1,reflectionOK=reflection.trim().length>=25&&/(next|指针|节点)/i.test(reflection);
+  const checks=[["插入顺序：新节点先接旧后继",insertOrder],["删除前保存待删除节点",deleteSave],["修改链接绕过待删除节点",bypass],["释放被删除节点",free],["处理 nullptr 边界",nullGuard],["理解链接顺序",choice],["解释思路",reflectionOK]];
+  const passed=checks.filter(x=>x[1]).length,weak=checks.filter(x=>!x[1]).map(x=>x[0]),score=Math.round(passed/checks.length*100);
+  const result={date:new Date().toISOString(),course:"Day 4",score,checks:checks.map(x=>({name:x[0],passed:x[1]})),weak};
+  if(score>=75&&insertOrder&&deleteSave&&bypass&&free&&nullGuard&&choice&&reflectionOK){
+   result.passed=true;saveEvaluation(result,"Day 4：链表插入与删除");
+   data.active=makeDay5();state.xp+=25;state.logs.push({title:"Day 4 评估通过，解锁 Day 5",xp:25,date:new Date().toLocaleDateString("zh-CN")});
+   $("adaptiveStatus").textContent="Day 4 评估通过（"+score+" 分）。已自动解锁 Day 5：用链表实现栈。";
+  }else{
+   result.passed=false;saveEvaluation(result,"Day 4：插入与删除补强");
+   data.active={id:"day4-insert-delete",day:4,kind:"remedial",title:"Day 4 补强：修复链表插入与删除",goal:"根据下面的检查结果修改代码，再次提交。",tasks:weak,challenge:"重点检查：先保存后继、再改链接；删除前保存节点、绕过节点、最后 delete。",code,reflection,choice:c.choice};
+   $("adaptiveStatus").textContent="Day 4 评估 "+score+" 分。还有关键项目未通过，已保留你的代码并安排重练。";
   }
-  function makeRemedial(weak){
-    return {id:"day3-review-"+Date.now(),day:"补强",title:"Day 3 补强：针对薄弱点再练一次",kind:"remedial",goal:"先修复本次评估中未通过的知识点，再重新提交评估。",tasks:(weak.length?weak:["完整链表实现与解释"]).map((x,i)=>(i+1)+". "+x),challenge:"不看原答案，重新写出 A→B→C 链表，并用自己的话解释每一步修改的是哪个指针。"};
+  localStorage.setItem("aq2",JSON.stringify(state));persist();renderCourse();render();
+ }
+ function evaluateDay5(){
+  const c=data.active,code=$("adaptiveCode").value,reflection=$("adaptiveReflection").value;c.code=code;c.reflection=reflection;
+  const push=/top\s*=\s*\w+/.test(code)&&/\w+->next\s*=\s*top/.test(code);
+  const popSave=/Node\s*\*\s*\w+\s*=\s*top/.test(code)||/auto\s+\w+\s*=\s*top/.test(code);
+  const move=/top\s*=\s*top\s*->\s*next/.test(code);
+  const free=/delete\s+\w+\s*;/.test(code);
+  const choice=c.choice===1,reflectionOK=reflection.trim().length>=25&&/(top|栈顶|指针)/i.test(reflection);
+  const checks=[["push 将新节点接到旧栈顶前",push],["pop 保存旧栈顶",popSave],["更新 top",move],["释放旧栈顶",free],["理解安全 pop 顺序",choice],["解释栈顶变化",reflectionOK]];
+  const passed=checks.filter(x=>x[1]).length,weak=checks.filter(x=>!x[1]).map(x=>x[0]),score=Math.round(passed/checks.length*100);
+  const result={date:new Date().toISOString(),course:"Day 5",score,checks:checks.map(x=>({name:x[0],passed:x[1]})),weak};
+  if(score>=75&&checks.every(x=>x[1])){
+   result.passed=true;saveEvaluation(result,"Day 5：链表实现栈");data.active={id:"day6-queue",day:6,kind:"next",title:"Day 6：用链表实现队列",goal:"掌握先进先出（FIFO），理解 head 与 tail 两个指针如何协作。",tasks:["初始化 head 和 tail 为 nullptr。","enqueue：新节点接到 tail 后面；空队列时 head 和 tail 同时指向新节点。","dequeue：移除 head；若队列变空，tail 也必须归 nullptr。","测试空队列、单节点队列和多节点队列。"],challenge:"写出 enqueue/dequeue 的关键代码，解释为什么删除最后一个节点后必须同时更新 tail。"};
+   state.xp+=25;state.logs.push({title:"Day 5 评估通过，解锁 Day 6",xp:25,date:new Date().toLocaleDateString("zh-CN")});
+   $("adaptiveStatus").textContent="Day 5 评估通过（"+score+" 分）。已生成 Day 6：用链表实现队列。";
+  }else{
+   result.passed=false;saveEvaluation(result,"Day 5：栈操作补强");
+   data.active={id:"day5-stack",day:5,kind:"remedial",title:"Day 5 补强：栈操作",goal:"根据检查结果修正代码。",tasks:weak,challenge:"重新写出 push/pop，重点验证空栈和释放顺序。",code,reflection,choice:c.choice};
+   $("adaptiveStatus").textContent="Day 5 评估 "+score+" 分，已保留代码并生成补强训练。";
   }
-  function showNext(lesson){
-    const el=$("adaptiveNext");if(!el)return;
-    el.innerHTML='<div class="callout"><b>📘 '+lesson.title+'</b><br>'+lesson.goal+'</div>'+
-      '<b>本课训练内容</b><ol>'+lesson.tasks.map(t=>'<li>'+escapeHTML(t)+'</li>').join("")+'</ol>'+
-      '<p><b>综合挑战：</b>'+escapeHTML(lesson.challenge)+'</p>'+
-      '<p class="muted">课程与评估记录保存在当前浏览器。请勿清除网站数据；建议定期导出原有成长档案。</p>';
-  }
-  function renderArchive(){
-    const el=$("adaptiveArchive");if(!el)return;
-    const entries=adaptive.archive.slice().reverse();
-    el.innerHTML="<h4>自适应课程归档</h4>"+(entries.length?entries.map(x=>'<div class="task"><b>'+escapeHTML(x.title)+'</b><br><small>评估 '+x.score+' 分 · '+new Date(x.resultDate).toLocaleString("zh-CN")+'</small><p>'+escapeHTML(x.summary)+'</p></div>').join(""):"<p class=\"muted\">完成首次评估后，这里会保存通关课程。</p>");
-  }
-  function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-  function restore(){
-    addPanel();
-    if(adaptive.active)showNext(adaptive.active);
-    if(adaptive.evaluations.length){
-      const last=adaptive.evaluations[adaptive.evaluations.length-1];
-      $("adaptiveStatus").textContent="上次评估："+last.score+" 分。"+(adaptive.active?"已保存课程："+adaptive.active.title:"");
-    }
-  }
-  // Replace original answer handler: wrong answers must not earn completion credit.
-  window.answer=function(q,i){
-    const correct=1; state.answers[q]=i;
-    const ok=i===correct;
-    const feedback=q==="q1"?"f1":"f2";
-    showFeedback(feedback,ok?(q==="q1"?"正确。current 的地址变化，节点 next 不变。":"正确。先设置 D->next，再让 C->next 指向 D。"):"还不正确。请沿着指针关系逐步追踪，再试一次。",ok);
-    document.querySelectorAll("#"+q+" button").forEach((b,j)=>b.classList.toggle("active",i===j));
-    if(ok)award(q,"通过理论检查 "+q,10);else save();
-  };
-  // Keep the original save button, but save current text for the evaluator.
-  window.saveCode=function(){
-    const v=$("codeAnswer").value.trim();
-    if(!v){showFeedback("codeFeedback","先写出你的 C++ 实现，再提交。",false);return;}
-    state.code=v;save();showFeedback("codeFeedback","代码草稿已保存。请完成后点击下方「提交并评估今日训练」。",true);
-  };
-  window.completeReflection=function(){
-    const v=$("reflection").value.trim();
-    if(v.length<25){$("reflectionStatus").textContent="请至少写 25 个字，说明你的推理过程。";return;}
-    state.reflection=v;save();$("reflectionStatus").textContent="复盘已保存。请点击自适应引擎提交评估。";
-  };
-  document.addEventListener("DOMContentLoaded",restore);
-  if(document.readyState!=="loading")restore();
+  localStorage.setItem("aq2",JSON.stringify(state));persist();renderCourse();render();
+ }
+ function renderArchive(){
+  const el=$("adaptiveArchive");if(!el)return;
+  el.innerHTML="<h4>自适应课程归档</h4>"+(data.archive.length?data.archive.slice().reverse().map(x=>'<div class="task"><b>'+esc(x.title)+'</b><br><small>'+x.score+' 分 · '+new Date(x.date).toLocaleString("zh-CN")+'</small><p class="muted">'+esc((x.weak||[]).join("；")||"关键检查全部通过")+'</p></div>').join(""):'<p class="muted">完成课程评估后，归档会显示在这里。</p>');
+ }
+ function exportBundle(){
+  const payload={format:"algorithm-adventure-island-save-v2",learning:state,adaptive:data};
+  const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}));
+  const a=document.createElement("a");a.href=url;a.download="algorithm-adventure-island-full-save.json";a.click();URL.revokeObjectURL(url);
+ }
+ function restore(){
+  panel();renderCourse();
+  if(data.evaluations.length){const last=data.evaluations[data.evaluations.length-1];$("adaptiveStatus").textContent="最近一次评估："+last.course+" · "+last.score+" 分。"+(data.active?"当前课程："+data.active.title:"");}
+ }
+ window.answer=function(q,i){
+  state.answers[q]=i;const ok=i===1,feedback=q==="q1"?"f1":"f2";
+  show(feedback,ok?(q==="q1"?"正确。current 的地址变化，节点 next 不变。":"正确。先设置 D->next，再让 C->next 指向 D。"):"还不正确。追踪每个指针保存的地址，再试一次。",ok);
+  document.querySelectorAll("#"+q+" button").forEach((b,j)=>b.classList.toggle("active",i===j));
+  if(ok)award(q,"通过理论检查 "+q,10);else save();
+ };
+ window.saveCode=function(){const v=$("codeAnswer").value.trim();if(!v){show("codeFeedback","先写出你的 C++ 实现。",false);return}state.code=v;save();show("codeFeedback","草稿已保存。完成后点击自适应引擎的提交评估。",true)};
+ window.completeReflection=function(){const v=$("reflection").value.trim();if(v.length<25){$("reflectionStatus").textContent="请至少写 25 个字，说明你的推理过程。";return}state.reflection=v;save();$("reflectionStatus").textContent="复盘已保存，请提交评估。"};
+ window.exportData=exportBundle;
+ window.importData=function(e){
+  const file=e.target.files&&e.target.files[0];if(!file)return;
+  const reader=new FileReader();reader.onload=()=>{
+   try{const parsed=JSON.parse(reader.result);
+    if(parsed.format==="algorithm-adventure-island-save-v2"){if(!parsed.learning||!parsed.adaptive)throw Error("bad");state=parsed.learning;data=Object.assign({},fallback,parsed.adaptive);persist();}
+    else{if(!Array.isArray(parsed.done)||typeof parsed.xp!=="number")throw Error("bad");state=parsed;}
+    localStorage.setItem("aq2",JSON.stringify(state));render();renderCourse();alert("完整存档导入成功。");
+   }catch(err){alert("存档格式不正确，未能导入。")}
+  };reader.readAsText(file);
+ };
+ document.addEventListener("DOMContentLoaded",restore);
+ if(document.readyState!=="loading")restore();
 })();

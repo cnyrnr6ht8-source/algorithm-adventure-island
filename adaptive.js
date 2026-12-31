@@ -60,11 +60,13 @@
    '<p><b>综合挑战：</b>'+esc(c.challenge)+'</p>'+
    (c.id==="day4-insert-delete"||c.id==="day5-stack"||c.id==="day6-queue"||c.id==="day7-review"||c.id==="day8-complexity"?
     '<label><b>你的代码实现</b></label><textarea id="adaptiveCode" placeholder="把完整的 C++ 函数或核心实现写在这里，尽量不要只写伪代码。">'+esc(c.code||"")+'</textarea>'+
-    '<div class="question"><b>'+(c.id==="day4-insert-delete"?"插入时哪种顺序正确？":c.id==="day5-stack"?"栈的 pop 操作应当怎样处理旧栈顶？":"队列删除最后一个节点后应如何处理 tail？")+'</b><div class="choices">'+
+    '<div class="question"><b>'+(c.id==="day4-insert-delete"?"插入时哪种顺序正确？":c.id==="day5-stack"?"栈的 pop 操作应当怎样处理旧栈顶？":c.id==="day6-queue"?"队列删除最后一个节点后应如何处理 tail？":c.id==="day7-review"?"删除节点时，怎样避免悬空指针？":"链表按位置遍历查找的时间复杂度是什么？")+'</b><div class="choices">'+
     (c.id==="day4-insert-delete"?
       '<button type="button" data-choice="0">先 current->next = newNode，再 newNode->next = oldNext</button><button type="button" data-choice="1">先 newNode->next = current->next，再 current->next = newNode</button><button type="button" data-choice="2">直接覆盖 current->next，不保存旧后继</button>':c.id==="day5-stack"?
-      '<button type="button" data-choice="0">先 delete top，再 top = top->next</button><button type="button" data-choice="1">先保存旧 top，移动 top，再 delete 旧节点</button><button type="button" data-choice="2">无论栈是否为空都直接 top->next</button>':
-      '<button type="button" data-choice="0">删除 head 后不修改 tail</button><button type="button" data-choice="1">删除后若 head 变 nullptr，也把 tail 设为 nullptr</button><button type="button" data-choice="2">队列空时让 tail 指向已释放节点</button>')+
+      '<button type="button" data-choice="0">先 delete top，再 top = top->next</button><button type="button" data-choice="1">先保存旧 top，移动 top，再 delete 旧节点</button><button type="button" data-choice="2">无论栈是否为空都直接 top->next</button>':c.id==="day6-queue"?
+      '<button type="button" data-choice="0">删除 head 后不修改 tail</button><button type="button" data-choice="1">删除后若 head 变 nullptr，也把 tail 设为 nullptr</button><button type="button" data-choice="2">队列空时让 tail 指向已释放节点</button>':c.id==="day7-review"?
+      '<button type="button" data-choice="0">先 delete，再读取该节点 next</button><button type="button" data-choice="1">先保存 next 并重连，再 delete</button><button type="button" data-choice="2">删除节点但保留前驱指向它</button>':
+      '<button type="button" data-choice="0">O(1)</button><button type="button" data-choice="1">O(n)</button><button type="button" data-choice="2">O(n²)</button>')+
     '</div></div><label><b>解释你的思路</b></label><textarea id="adaptiveReflection" placeholder="至少写 25 个字，说明指针变化顺序和边界情况。">'+esc(c.reflection||"")+'</textarea>':
     '<p class="muted">这是针对薄弱点的复习任务。完成后回到 Day 3 的代码与复盘框修改，再次提交评估。</p>');
   if(c.id==="day4-insert-delete"||c.id==="day5-stack"||c.id==="day6-queue"||c.id==="day7-review"||c.id==="day8-complexity"){

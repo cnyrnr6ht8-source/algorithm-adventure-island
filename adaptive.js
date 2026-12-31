@@ -153,12 +153,12 @@
  }
  function evaluateDay6(){
   const c=data.active,code=$("adaptiveCode").value,reflection=$("adaptiveReflection").value;c.code=code;c.reflection=reflection;
-  const enqueue=/tail\\s*->\\s*next\\s*=\\s*\\w+/.test(code)&&/tail\\s*=\\s*\\w+/.test(code);
-  const emptyInit=/head\\s*==\\s*nullptr/.test(code)&&/tail\\s*=\\s*\\w+/.test(code);
-  const dequeueSave=/Node\\s*\\*\\s*\\w+\\s*=\\s*head/.test(code)||/auto\\s+\\w+\\s*=\\s*head/.test(code);
-  const moveHead=/head\\s*=\\s*head\\s*->\\s*next/.test(code);
-  const freeNode=/delete\\s+\\w+\\s*;/.test(code);
-  const resetTail=/head\\s*==\\s*nullptr[\\s\\S]{0,100}tail\\s*=\\s*nullptr/.test(code)||/tail\\s*=\\s*nullptr[\\s\\S]{0,100}head\\s*==\\s*nullptr/.test(code);
+  const enqueue=/tail\s*->\s*next\s*=\s*\w+/.test(code)&&/tail\s*=\s*\w+/.test(code);
+  const emptyInit=/head\s*==\s*nullptr/.test(code)&&/tail\s*=\s*\w+/.test(code);
+  const dequeueSave=/Node\s*\*\s*\w+\s*=\s*head/.test(code)||/auto\s+\w+\s*=\s*head/.test(code);
+  const moveHead=/head\s*=\s*head\s*->\s*next/.test(code);
+  const freeNode=/delete\s+\w+\s*;/.test(code);
+  const resetTail=/head\s*==\s*nullptr[\s\S]{0,100}tail\s*=\s*nullptr/.test(code)||/tail\s*=\s*nullptr[\s\S]{0,100}head\s*==\s*nullptr/.test(code);
   const choice=c.choice===1,reflectionOK=reflection.trim().length>=25&&/(head|tail|队头|队尾|指针)/i.test(reflection);
   const checks=[["enqueue 更新队尾链接",enqueue],["处理空队列入队",emptyInit],["dequeue 保存旧队头",dequeueSave],["更新 head",moveHead],["释放旧队头",freeNode],["队列变空时重置 tail",resetTail],["理解空队列边界",choice],["解释 head/tail 关系",reflectionOK]];
   const passed=checks.filter(x=>x[1]).length,weak=checks.filter(x=>!x[1]).map(x=>x[0]),score=Math.round(passed/checks.length*100);

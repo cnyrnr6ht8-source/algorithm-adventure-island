@@ -190,7 +190,7 @@
   const c=data.active,code=$("adaptiveCode").value,reflection=$("adaptiveReflection").value;c.code=code;c.reflection=reflection;
   const constant=/O\s*\(\s*1\s*\)/.test(code),linear=/O\s*\(\s*n\s*\)/i.test(code);
   const reason=reflection.trim().length>=35&&/(遍历|查找|节点|数组|下标)/.test(reflection);
-  const choice=c.choice===1;
+  const choice=c.choice===0;
   const checks=[["识别已知位置插入的 O(1)",constant],["识别遍历查找的 O(n)",linear],["正确区分复杂度",choice],["用具体过程解释复杂度",reason]];
   const weak=checks.filter(x=>!x[1]).map(x=>x[0]),score=Math.round(checks.filter(x=>x[1]).length/checks.length*100);
   const result={date:new Date().toISOString(),course:"Day 8",score,checks:checks.map(x=>({name:x[0],passed:x[1]})),weak};

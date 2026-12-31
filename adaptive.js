@@ -58,7 +58,7 @@
   box.innerHTML='<div class="callout"><b>📘 '+esc(c.title)+'</b><br>'+esc(c.goal)+'</div>'+
    '<b>本课任务</b><ol>'+c.tasks.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ol>'+
    '<p><b>综合挑战：</b>'+esc(c.challenge)+'</p>'+
-   (c.id==="day4-insert-delete"||c.id==="day5-stack"||c.id==="day6-queue"?
+   (c.id==="day4-insert-delete"||c.id==="day5-stack"||c.id==="day6-queue"||c.id==="day7-review"?
     '<label><b>你的代码实现</b></label><textarea id="adaptiveCode" placeholder="把完整的 C++ 函数或核心实现写在这里，尽量不要只写伪代码。">'+esc(c.code||"")+'</textarea>'+
     '<div class="question"><b>'+(c.id==="day4-insert-delete"?"插入时哪种顺序正确？":c.id==="day5-stack"?"栈的 pop 操作应当怎样处理旧栈顶？":"队列删除最后一个节点后应如何处理 tail？")+'</b><div class="choices">'+
     (c.id==="day4-insert-delete"?
@@ -67,7 +67,7 @@
       '<button type="button" data-choice="0">删除 head 后不修改 tail</button><button type="button" data-choice="1">删除后若 head 变 nullptr，也把 tail 设为 nullptr</button><button type="button" data-choice="2">队列空时让 tail 指向已释放节点</button>')+
     '</div></div><label><b>解释你的思路</b></label><textarea id="adaptiveReflection" placeholder="至少写 25 个字，说明指针变化顺序和边界情况。">'+esc(c.reflection||"")+'</textarea>':
     '<p class="muted">这是针对薄弱点的复习任务。完成后回到 Day 3 的代码与复盘框修改，再次提交评估。</p>');
-  if(c.id==="day4-insert-delete"||c.id==="day5-stack"||c.id==="day6-queue"){
+  if(c.id==="day4-insert-delete"||c.id==="day5-stack"||c.id==="day6-queue"||c.id==="day7-review"){
    box.querySelectorAll("[data-choice]").forEach(b=>{b.onclick=()=>{c.choice=Number(b.dataset.choice);box.querySelectorAll("[data-choice]").forEach(x=>x.classList.toggle("active",x===b));persist()}});
    if(Number.isInteger(c.choice)){const b=box.querySelector('[data-choice="'+c.choice+'"]');if(b)b.classList.add("active")}
   }
@@ -79,6 +79,7 @@
   if(data.active&&data.active.id==="day4-insert-delete"){evaluateDay4();return}
   if(data.active&&data.active.id==="day5-stack"){evaluateDay5();return}
   if(data.active&&data.active.id==="day6-queue"){evaluateDay6();return}
+  if(data.active&&data.active.id==="day7-review"){evaluateDay7();return}
   evaluateDay3();
  }
  function saveEvaluation(result,title){
@@ -167,6 +168,18 @@
   else{result.passed=false;saveEvaluation(result,"Day 6：队列补强");data.active={id:"day6-queue",day:6,kind:"remedial",title:"Day 6 补强：队列边界处理",goal:"保留你的代码，修复下面未通过的检查。",tasks:weak,challenge:"重点验证：空队列入队、删除最后一个元素、head 与 tail 同步变化。",code,reflection,choice:c.choice};$("adaptiveStatus").textContent="Day 6 评估 "+score+" 分，已生成队列补强训练。";}
   localStorage.setItem("aq2",JSON.stringify(state));persist();renderCourse();render();
  }
+ function evaluateDay7(){
+  const c=data.active,code=$("adaptiveCode").value,reflection=$("adaptiveReflection").value;c.code=code;c.reflection=reflection;
+  const create=/new\s+Node/.test(code),link=/->\s*next\s*=/.test(code),traverse=/while\s*\(/.test(code)&&/->\s*next/.test(code);
+  const insert=/newNode->next/.test(code)&&/current->next/.test(code),remove=/delete\s+\w+/.test(code),saveNext=/\w+\s*=\s*\w+->next/.test(code);
+  const choice=c.choice===1,reflectionOK=reflection.trim().length>=35&&/(悬空|释放|delete|内存|next)/i.test(reflection);
+  const checks=[["创建节点",create],["建立 next 链接",link],["遍历链表",traverse],["掌握插入顺序",insert],["删除节点并释放",remove],["删除前保存必要地址",saveNext],["理解安全删除",choice],["完整解释内存安全",reflectionOK]];
+  const weak=checks.filter(x=>!x[1]).map(x=>x[0]),score=Math.round(checks.filter(x=>x[1]).length/checks.length*100);
+  const result={date:new Date().toISOString(),course:"Day 7",score,checks:checks.map(x=>({name:x[0],passed:x[1]})),weak};
+  if(score>=75&&checks.every(x=>x[1])){result.passed=true;saveEvaluation(result,"Day 7：链表综合挑战");data.active={id:"day8-complexity",day:8,kind:"next",title:"Day 8：理解时间复杂度",goal:"从实际操作次数理解 O(1)、O(n)，不靠背定义。",tasks:["分析链表头部插入为什么是 O(1)。","分析遍历查找为什么是 O(n)。","比较数组按下标访问与链表按位置访问。","用具体 n=10、n=1000 的例子解释增长差异。"],challenge:"用自己的话解释：为什么链表插入在已知位置时可能很快，但查找该位置本身仍然需要遍历？"};state.xp+=30;state.logs.push({title:"Day 7 综合挑战通过，解锁 Day 8",xp:30,date:new Date().toLocaleDateString("zh-CN")});$("adaptiveStatus").textContent="Day 7 综合挑战通过（"+score+" 分）。已生成 Day 8：理解时间复杂度。";}
+  else{result.passed=false;saveEvaluation(result,"Day 7：综合挑战补强");data.active={id:"day7-review",day:7,kind:"remedial",title:"Day 7 补强：链表综合挑战",goal:"修复以下未通过项目，再提交一次。",tasks:weak,challenge:"重新整理创建、连接、遍历、插入、删除的完整过程。",code,reflection,choice:c.choice};$("adaptiveStatus").textContent="Day 7 评估 "+score+" 分，保留代码并生成补强训练。";}
+  localStorage.setItem("aq2",JSON.stringify(state));persist();renderCourse();render();
+ }
  function renderArchive(){
   const el=$("adaptiveArchive");if(!el)return;
   el.innerHTML="<h4>自适应课程归档</h4>"+(data.archive.length?data.archive.slice().reverse().map(x=>'<div class="task"><b>'+esc(x.title)+'</b><br><small>'+x.score+' 分 · '+new Date(x.date).toLocaleString("zh-CN")+'</small><p class="muted">'+esc((x.weak||[]).join("；")||"关键检查全部通过")+'</p></div>').join(""):'<p class="muted">完成课程评估后，归档会显示在这里。</p>');
@@ -189,6 +202,7 @@
  window.saveCode=function(){const v=$("codeAnswer").value.trim();if(!v){show("codeFeedback","先写出你的 C++ 实现。",false);return}state.code=v;save();show("codeFeedback","草稿已保存。完成后点击自适应引擎的提交评估。",true)};
  window.completeReflection=function(){const v=$("reflection").value.trim();if(v.length<25){$("reflectionStatus").textContent="请至少写 25 个字，说明你的推理过程。";return}state.reflection=v;save();$("reflectionStatus").textContent="复盘已保存，请提交评估。"};
  window.exportData=exportBundle;
+ window.resetData=function(){if(confirm("确定清空本浏览器中的全部学习存档吗？请先导出备份。")){localStorage.removeItem("aq2");localStorage.removeItem(KEY);location.reload()}};
  window.importData=function(e){
   const file=e.target.files&&e.target.files[0];if(!file)return;
   const reader=new FileReader();reader.onload=()=>{

@@ -200,7 +200,7 @@
  }
  function evaluateDay9(){
   const c=data.active,code=$("adaptiveCode").value,reflection=$("adaptiveReflection").value;c.code=code;c.reflection=reflection;
-  const array=/vector\s*</.test(code)||/\\w+\\s*\\[\\s*\\w*\\s*\\]/.test(code),list=/list|Node\\s*\\*/i.test(code);
+  const array=/vector\s*</.test(code)||/\w+\s*\[\s*\w*\s*\]/.test(code),list=/list|Node\s*\*/i.test(code);
   const choice=c.choice===1,reason=reflection.trim().length>=35&&/(连续|缓存|遍历|下标|插入|删除)/.test(reflection);
   const checks=[["能指出数组/vector",array],["能指出链表/list/Node*",list],["理解数组下标访问 O(1)",choice],["解释不同场景的结构取舍",reason]];
   const weak=checks.filter(x=>!x[1]).map(x=>x[0]),score=Math.round(checks.filter(x=>x[1]).length/checks.length*100);

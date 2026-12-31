@@ -5,25 +5,38 @@
 </style></head><body>
 <header><div class="brand">🧭 算法<span>冒险岛</span> 2.0</div><div class="stats"><span class="pill" id="level">Lv.1 探索者</span><span class="pill" id="xp">⭐ 0 XP</span><span class="pill" id="streak">🔥 连续学习 0 天</span></div></header>
 <main><section class="hero"><div class="panel"><div class="eyebrow">YOUR DEVELOPER JOURNEY</div><h1>从理解代码，到创造软件。</h1><p class="muted">Python 为主线，C++ 深入底层，JavaScript 解锁 Web。每天约 45 分钟，理论与实战交替推进。</p><p><b>冒险者成长进度</b> <span class="muted" id="progressText">0 / 8 世界</span></p><div class="progress"><i id="worldProgress"></i></div><p><button class="primary" onclick="view('today')">开始今日任务 →</button> <button onclick="view('map')">查看世界地图</button></p></div><div class="panel"><div class="eyebrow">TODAY'S QUEST</div><h2>每日 45 分钟训练</h2><p class="muted">理论 10m · 实战 20m · 调试 10m · 复盘 5m</p><h2 style="color:var(--gold)">45 XP</h2><div class="progress"><i id="todayProgress"></i></div><p class="muted" id="todayStatus">完成今日任务中的四个环节，积累能力证据。</p><button onclick="view('today')">进入训练营</button></div></section>
-<nav class="tabs"><button class="active" data-v="dashboard" onclick="view('dashboard')">总览</button><button data-v="map" onclick="view('map')">冒险地图</button><button data-v="today" onclick="view('today')">今日训练</button><button data-v="lab" onclick="view('lab')">代码实验室</button><button data-v="skills" onclick="view('skills')">技能树</button><button data-v="record" onclick="view('record')">成长档案</button></nav>
+<nav class="tabs"><button class="active" data-v="dashboard" onclick="view('dashboard')">总览</button><button data-v="map" onclick="view('map')">冒险地图</button><button data-v="archive" onclick="view('archive')">课程归档</button><button data-v="today" onclick="view('today')">今日训练 · Day 3</button><button data-v="lab" onclick="view('lab')">代码实验室</button><button data-v="skills" onclick="view('skills')">技能树</button><button data-v="record" onclick="view('record')">成长档案</button></nav>
 <section id="dashboard" class="view active"><div class="grid"><div class="panel"><h2>🗺️ 成长世界</h2><div id="worldPreview" class="worlds"></div></div><div class="panel"><h2>🎯 当前目标</h2><h3>链表基础 → 独立实现</h3><p class="muted">先用 C++ 理解节点、指针和内存关系，再用 Python 实现同一结构，训练从原理到应用的迁移。</p><p class="callout">通关标准：能解释、能手写、能测试边界条件，而不是只会选择答案。</p></div><div class="panel"><h2>📅 本周学习节奏</h2><p class="muted">周一：新概念 · 周二：代码实现 · 周三：边界测试 · 周四：新概念 · 周五：综合挑战 · 周末：小项目与复盘</p></div><div class="panel"><h2>🧠 近期待巩固</h2><ul class="muted"><li>指针移动与节点链接的区别</li><li>链表插入时先保存后继节点</li><li>空链表、头部插入和尾部插入</li><li>用 Python 实现节点与遍历</li></ul></div></div></section>
 <section id="map" class="view"><div class="panel"><h2>🗺️ 八大成长世界</h2><p class="muted">世界按依赖顺序推进。后续世界是路线预览，不代表需要立刻学习。</p><div id="allWorlds" class="worlds"></div></div></section>
-<section id="today" class="view"><div class="panel"><div class="eyebrow">CURRENT QUEST · WORLD 1</div><h2>今日任务：把链表从“看懂”推进到“会做”</h2><p class="muted">基于你已经学过的 A → B → C、current 指针移动和 next 修改。今天检验能否在新场景中应用。</p><div class="callout"><b>学习目标</b><br>1. 区分移动指针与修改链表。<br>2. 用 Python 表达节点与 next 关系。<br>3. 推导在 B 后插入 X 的正确步骤。<br>4. 写测试用例检查链表结构。</div>
-<div class="task"><h3>① 理论探索 · 10 分钟</h3><p class="muted">current = current.next 改变的是 current 变量保存的引用；current.next = X 改变的是节点对象中的链接。</p><div class="question"><b>问题 1：执行 current = current.next 后，链表本身会发生什么？</b><div class="choices" id="q1"><button onclick="answer('q1',0)">A. 当前节点的 next 被改写</button><button onclick="answer('q1',1)">B. 只有 current 改为指向下一个节点</button><button onclick="answer('q1',2)">C. 下一个节点被删除</button></div><div id="f1" class="feedback"></div></div></div>
-<div class="task"><h3>② 代码实战 · 20 分钟</h3><p>使用 Python 写一个最小链表：创建 10 → 20 → 30，并遍历打印。</p><pre>class Node:
-    def __init__(self, data):
-        self.data = data
-        self.next = None
+<section id="today" class="view"><div class="panel"><div class="eyebrow">CURRENT QUEST · DAY 3 · LINKED LIST</div><h2>今日训练：亲手写出第一个链表</h2><p class="muted">今天已经学过指针、Node 节点、next、nullptr 和 current 遍历。现在把这些知识组合成程序。建议约 45 分钟；先自己写，再查看提示。</p>
+<div class="callout"><b>本日通关目标</b><br>1. 创建并连接 A(10) → B(20) → C(30)。<br>2. 用 current 遍历并打印所有节点数据。<br>3. 在末尾添加节点 D(40)。<br>4. 解释移动指针与修改节点链接的区别。</div>
+<div class="task"><h3>① 结构设计 · 8 分钟</h3><p>先写出 Node 结构体。每个节点需要保存整数数据，以及下一个 Node 的地址。</p><pre>struct Node {
+    int data;
+    Node* next;
+};</pre><p><b>检查点：</b>为什么 next 的类型是 Node*？为什么最后一个节点的 next 要设为 nullptr？</p></div>
+<div class="task"><h3>② 创建与连接 · 12 分钟</h3><p>请补全下面程序，创建三个节点并连成 A → B → C → nullptr。</p><pre>Node* A = new Node;
+Node* B = new Node;
+Node* C = new Node;
 
-# TODO: 创建 a、b、c
-# TODO: 连接 a -> b -> c
-# TODO: 用 current 遍历打印</pre><textarea id="codeAnswer" placeholder="把你的 Python 代码粘贴在这里。先写伪代码也可以。"></textarea><p><button class="primary" onclick="saveCode()">保存我的实现</button> <button onclick="hint()">给我一个提示</button></p><div id="codeFeedback" class="feedback"></div><p id="hintText" class="callout" hidden>先让 a.next = b，再让 b.next = c。遍历时用 while current is not None，每轮打印 current.data，再更新 current = current.next。</p></div>
-<div class="task"><h3>③ 调试挑战 · 10 分钟</h3><p>假设链表是 A → B → C。你想在 B 后插入 X。哪一种顺序可以保留 C？</p><div class="question"><div class="choices" id="q2"><button onclick="answer('q2',0)">A. B.next = X；X.next = B.next</button><button onclick="answer('q2',1)">B. X.next = B.next；B.next = X</button><button onclick="answer('q2',2)">C. X.next = B；B = X</button></div><div id="f2" class="feedback"></div></div></div>
-<div class="task"><h3>④ 复盘 · 5 分钟</h3><p class="muted">用自己的话解释：为什么插入时要先让 X.next 指向 C，再让 B.next 指向 X？如果顺序反过来会怎样？</p><textarea id="reflection" placeholder="写下你的推理过程，至少 25 个字。"></textarea><p><button class="primary" onclick="completeReflection()">提交复盘</button></p><div id="reflectionStatus" class="muted"></div></div><p class="muted">本页面不会自动执行你粘贴的代码；通过解释、独立实现与结构化任务训练。后续版本可接入安全的代码运行环境。</p></div></section>
-<section id="lab" class="view"><div class="panel"><h2>🧪 指针与链表可视化实验室</h2><p class="muted">观察 current 指针移动与 next 链接修改的差别。</p><b>节点连接关系</b> <span class="pill" id="currentLabel">current → A</span><div id="nodes" class="nodes"></div><p><button onclick="moveCurrent()">current = current.next</button> <button onclick="insertX()">在 current 后插入 X</button> <button onclick="resetLab()">重置实验</button></p><div id="labExplain" class="callout">初始状态：A → B → C → nullptr。current 指向 A。</div><div id="labLog" class="muted"></div></div></section>
+// TODO 1：设置 A、B、C 的 data
+// TODO 2：设置 A、B、C 的 next
+</pre><textarea id="codeAnswer" placeholder="在这里写出你补全后的 C++ 代码。尽量自己写，不要只抄提示。"></textarea><p><button class="primary" onclick="saveCode()">保存我的代码</button> <button onclick="hint()">给我一个提示</button></p><div id="codeFeedback" class="feedback"></div><p id="hintText" class="callout" hidden>数据分别设为 10、20、30；连接关系是 A->next = B，B->next = C，C->next = nullptr。</p></div>
+<div class="task"><h3>③ 遍历链表 · 10 分钟</h3><p>从 A 开始读取每个节点的数据，直到 current 变成 nullptr。请写出循环，并解释为什么不直接修改 A。</p><pre>Node* current = A;
+
+// TODO：while 循环
+// 每轮输出 current->data
+// 然后移动到 current->next
+</pre><div class="question"><b>检查题：执行 current = current-&gt;next，改变了什么？</b><div class="choices" id="q1"><button onclick="answer('q1',0)">A. 当前节点的 next 链接被修改</button><button onclick="answer('q1',1)">B. 只有 current 保存的地址发生变化</button><button onclick="answer('q1',2)">C. 当前节点被释放</button></div><div id="f1" class="feedback"></div></div></div>
+<div class="task"><h3>④ 尾部插入 · 8 分钟</h3><p>现在创建 D，数据为 40。让 C 指向 D，并让 D 成为最后一个节点。</p><pre>Node* D = new Node;
+D->data = 40;
+// TODO：设置 D->next
+// TODO：让 C->next 指向 D
+</pre><div class="question"><b>检查题：哪一组操作正确？</b><div class="choices" id="q2"><button onclick="answer('q2',0)">A. C-&gt;next = nullptr；D-&gt;next = C</button><button onclick="answer('q2',1)">B. C-&gt;next = D；D-&gt;next = nullptr</button><button onclick="answer('q2',2)">C. D-&gt;next = C；C = D</button></div><div id="f2" class="feedback"></div></div></div>
+<div class="task"><h3>⑤ 复盘与内存 · 7 分钟</h3><p class="muted">用自己的话回答：为什么遍历时用 current 而不移动 A？如果这些节点是用 new 创建的，程序结束前为什么还要考虑释放它们？</p><textarea id="reflection" placeholder="写下你的推理过程，至少 25 个字。"></textarea><p><button class="primary" onclick="completeReflection()">提交今日复盘</button></p><div id="reflectionStatus" class="muted"></div></div>
+<p class="muted">本网页保存你提交的代码草稿和复盘，但不会自动编译或运行 C++。建议把代码复制到本地编译器验证。下一次训练会在今天的基础上继续做链表插入与删除。</p></div></section><section id="lab" class="view"><div class="panel"><h2>🧪 指针与链表可视化实验室</h2><p class="muted">观察 current 指针移动与 next 链接修改的差别。</p><b>节点连接关系</b> <span class="pill" id="currentLabel">current → A</span><div id="nodes" class="nodes"></div><p><button onclick="moveCurrent()">current = current.next</button> <button onclick="insertX()">在 current 后插入 X</button> <button onclick="resetLab()">重置实验</button></p><div id="labExplain" class="callout">初始状态：A → B → C → nullptr。current 指向 A。</div><div id="labLog" class="muted"></div></div></section>
 <section id="skills" class="view"><div class="panel"><h2>🌱 技能树</h2><p class="muted">掌握等级需要证据支持。听过不等于会用。</p><div id="skillList"></div></div></section>
 <section id="record" class="view"><div class="grid"><div class="panel"><h2>🏆 成长档案</h2><h1 id="recordXP">0 XP</h1><p>已完成任务：<b id="completed">0</b></p><p class="muted">进度保存在当前浏览器。清除浏览器数据前，请先导出备份。</p><button class="primary" onclick="exportData()">导出学习存档</button> <label class="pill">导入存档 <input type="file" accept="application/json" onchange="importData(event)" hidden></label> <button onclick="resetData()">重置存档</button></div><div class="panel"><h2>📝 学习日志</h2><div id="history" class="muted"></div></div><div class="panel" style="grid-column:1/-1"><h2>🎓 通关原则</h2><p class="muted">Lv.1 认识 → Lv.2 理解 → Lv.3 独立实现 → Lv.4 迁移与优化。选择题正确只是理解证据之一，不能单独解锁独立实现。</p></div></div></section>
-<div class="footer">Algorithm Adventure Island 2.0 · 纯静态网页 · 本地保存学习进度 · 建议每周导出一次存档</div></main>
+<div class="footer">算法冒险岛 2.0 · 每日训练与历史课程归档 · 学习进度保存在当前浏览器 · 建议每周导出一次存档</div></main>
 <script>
 const worlds=[["编程基础与计算机思维","Python、变量、函数、引用与指针"],["数据结构与算法","数组、链表、栈、队列、树、图、复杂度"],["计算机底层原理","CPU、内存、操作系统、进程、线程"],["软件工程基础","模块化、面向对象、Git、测试与调试"],["数据库与数据管理","SQL、索引、事务、数据建模"],["网络与后端开发","HTTP、API、服务端、认证与权限"],["前端与完整应用","HTML、CSS、JavaScript、交互"],["系统架构与独立开发","部署、监控、安全、扩展性与毕业项目"]];
 const skills=["Python 基础语法","变量、对象与引用","C++ 值传递与引用","指针与动态内存","链表节点与 next","链表独立实现","调试与测试"];
